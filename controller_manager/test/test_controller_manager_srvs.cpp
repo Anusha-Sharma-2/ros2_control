@@ -17,6 +17,7 @@
 #include <regex>
 #include <string>
 #include <vector>
+#include <functional>
 
 #include "controller_interface/controller_interface.hpp"
 #include "controller_manager_msgs/srv/list_controller_types.hpp"
@@ -908,6 +909,25 @@ TEST_F(TestControllerManagerSrvs, list_sorted_chained_controllers)
   ASSERT_EQ(result->controller[4].name, TEST_CHAINED_CONTROLLER_2);
   ASSERT_EQ(result->controller[5].name, TEST_CHAINED_CONTROLLER_1);
   RCLCPP_ERROR(srv_node->get_logger(), "Check successful!");
+}
+
+TEST_F(
+  TestControllerManagerSrvs,
+  configure_chainable_controller_with_no_interfaces_returns_error)
+{
+  // Minimal reproduction (adapted from existing test patterns)
+  auto bad_controller =
+    std::make_shared<test_chainable_controller::TestChainableController>();
+
+  cm_->add_controller(
+    bad_controller,
+    "bad_chainable_controller",
+    test_chainable_controller::TEST_CONTROLLER_CLASS_NAME);
+
+  pass_robot_description_to_cm_and_rm();
+
+  auto ret = cm_->configure_controller("bad_chainable_controller");
+  EXPECT_EQ(ret, controller_interface::return_type::ERROR);
 }
 
 TEST_F(TestControllerManagerSrvs, list_sorted_complex_chained_controllers)
